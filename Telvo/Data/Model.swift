@@ -22,7 +22,7 @@ struct VodCategory: Hashable, Identifiable {
 }
 
 // Filme, série ou episódio solto de uma lista M3U. Sem url = série Xtream (episódios vêm da API).
-struct VodItem: Hashable, Identifiable {
+struct VodItem: Codable, Hashable, Identifiable {
     let id: String
     let name: String
     let poster: String?
@@ -32,6 +32,69 @@ struct VodItem: Hashable, Identifiable {
     var year: String? = nil
     var plot: String? = nil
     var genre: String? = nil
+    /// Série (Xtream ou episódio solto de M3U agrupado em Séries).
+    var isSeries: Bool = false
+    /// Quando entrou na lista (`added` dos filmes, `last_modified` das séries), em segundos.
+    var added: Int64? = nil
+    var backdrop: String? = nil
+
+    var key: String { (isSeries ? "s:" : "m:") + id }
+
+    /// Nome para exibir: "Filme - 2017 (2017)" e "(2026) (2026)" viram um ano só.
+    var title: String {
+        name.replacingOccurrences(of: #"\s*[-–]\s*((?:19|20)\d{2})\s*\(\1\)"#, with: " ($1)", options: .regularExpression)
+            .replacingOccurrences(of: #"\(((?:19|20)\d{2})\)\s*\(\1\)"#, with: "($1)", options: .regularExpression)
+    }
+    var ratingValue: Double { rating.flatMap { Double($0) } ?? 0 }
+}
+
+/// Dados extras de um filme ou série, buscados sob demanda (get_vod_info / get_series_info).
+struct VodDetails: Hashable {
+    var plot: String? = nil
+    var backdrop: String? = nil
+    var duration: String? = nil
+    var year: String? = nil
+    var rating: String? = nil
+    var genre: String? = nil
+    var seasons: Int? = nil
+}
+
+/// Perfil de quem assiste: cada um tem Minha lista, favoritos e "Continuar assistindo".
+struct Profile: Codable, Hashable, Identifiable {
+    let id: String
+    var name: String
+    var emoji: String
+    var color: Int
+    /// Perfil infantil: só categorias infantis, sem jogos.
+    var kids: Bool = false
+
+    init(id: String, name: String, emoji: String, color: Int, kids: Bool = false) {
+        (self.id, self.name, self.emoji, self.color, self.kids) = (id, name, emoji, color, kids)
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        emoji = try c.decode(String.self, forKey: .emoji)
+        color = try c.decode(Int.self, forKey: .color)
+        kids = try c.decodeIfPresent(Bool.self, forKey: .kids) ?? false
+    }
+}
+
+/// Jogo encontrado no EPG ("Time A x Time B"), com os canais que passam.
+struct Game: Hashable, Identifiable {
+    let id: String
+    let home: String
+    let away: String
+    let league: String?
+    let start: Int64
+    let stop: Int64
+    let channel: Channel
+    let others: [Channel]
+
+    func isLive(_ now: Int64) -> Bool { now >= start && now < stop }
+    func progress(_ now: Int64) -> Double { Double(now - start) / Double(max(stop - start, 1)) }
 }
 
 struct Episode: Hashable, Identifiable {
@@ -47,6 +110,7 @@ struct Episode: Hashable, Identifiable {
 struct SeriesInfo {
     let seasons: [Int]
     let episodes: [Int: [Episode]]
+    var details = VodDetails()
 }
 
 struct Playable: Codable, Hashable {
@@ -54,6 +118,8 @@ struct Playable: Codable, Hashable {
     let subtitle: String?
     let url: String
     var poster: String? = nil
+    /// Série de origem do episódio (para "Continuar" nos detalhes da série).
+    var seriesId: String? = nil
 }
 
 // O que está tocando no player de filmes/séries; a fila permite ir ao próximo episódio.

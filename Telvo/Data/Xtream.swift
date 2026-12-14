@@ -44,6 +44,26 @@ private func formatRating(_ value: Any?) -> String? {
     return n.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(n)) : String(format: "%.1f", n)
 }
 
+// backdrop_path vem como lista de URLs ou como texto.
+private func firstImage(_ value: Any?) -> String? {
+    if let list = value as? [Any] { return list.lazy.compactMap { nonBlank($0) }.first }
+    return nonBlank(value)
+}
+
+// "01:52:10" ou segundos -> "1h 52min".
+private func formatRuntime(_ text: Any?, seconds: Any?) -> String? {
+    var total = str(seconds).flatMap { Int($0) } ?? 0
+    if total <= 0, let t = nonBlank(text) {
+        let parts = t.split(separator: ":").compactMap { Int($0) }
+        if parts.count == 3 { total = parts[0] * 3600 + parts[1] * 60 + parts[2] }
+        else if parts.count == 2 { total = parts[0] * 60 + parts[1] }
+        else if let m = Int(t.filter(\.isNumber)) { total = m * 60 }
+    }
+    guard total >= 60 else { return nil }
+    let h = total / 3600, m = (total % 3600) / 60
+    return h > 0 ? (m > 0 ? "\(h)h \(m)min" : "\(h)h") : "\(m)min"
+}
+
 private func decodeBase64(_ value: String) -> String {
     guard !value.isEmpty, value.count % 4 == 0,
           value.range(of: #"^[A-Za-z0-9+/]+={0,2}$"#, options: .regularExpression) != nil,
@@ -68,6 +88,9 @@ final class Xtream: @unchecked Sendable {
         pass = encode(account.password)
         api = "\(account.base)/player_api.php?username=\(user)&password=\(pass)"
     }
+
+    /// Guia XMLTV completo do painel (usado quando a lista não tem EPG próprio).
+    var xmltvUrl: String { "\(account.base)/xmltv.php?username=\(user)&password=\(pass)" }
 
     func checkAccount() async throws {
         let data = try await Http.data(api, userAgent: userAgent)
@@ -104,7 +127,9 @@ final class Xtream: @unchecked Sendable {
                 poster: nonBlank(o["stream_icon"]),
                 categoryId: str(o["category_id"]) ?? "",
                 rating: formatRating(o["rating"]),
-                url: "\(account.base)/movie/\(user)/\(pass)/\(id).\(nonBlank(o["container_extension"]) ?? "mp4")"
+                url: "\(account.base)/movie/\(user)/\(pass)/\(id).\(nonBlank(o["container_extension"]) ?? "mp4")",
+                year: nonBlank(o["year"]).map { String($0.prefix(4)) },
+                added: str(o["added"]).flatMap { Int64($0) }
             )
         }
         return (categories, items)
@@ -122,7 +147,10 @@ final class Xtream: @unchecked Sendable {
                 rating: formatRating(o["rating"]),
                 year: nonBlank(o["releaseDate"]).map { String($0.prefix(4)) },
                 plot: nonBlank(o["plot"]),
-                genre: nonBlank(o["genre"])
+                genre: nonBlank(o["genre"]),
+                isSeries: true,
+                added: str(o["last_modified"]).flatMap { Int64($0) },
+                backdrop: firstImage(o["backdrop_path"])
             )
         }
         return (categories, items)
@@ -158,7 +186,33 @@ final class Xtream: @unchecked Sendable {
             list.compactMap { $0 as? [Any] }.forEach(add)
         }
         let sorted = episodes.mapValues { $0.sorted { $0.number < $1.number } }
-        return SeriesInfo(seasons: sorted.keys.sorted(), episodes: sorted)
+        let info = root["info"] as? [String: Any]
+        let seasons = sorted.keys.sorted()
+        let details = VodDetails(
+            plot: nonBlank(info?["plot"]),
+            backdrop: firstImage(info?["backdrop_path"]),
+            duration: nil,
+            year: nonBlank(info?["releaseDate"] ?? info?["release_date"]).map { String($0.prefix(4)) },
+            rating: formatRating(info?["rating"]),
+            genre: nonBlank(info?["genre"]),
+            seasons: seasons.filter { $0 > 0 }.count
+        )
+        return SeriesInfo(seasons: seasons, episodes: sorted, details: details)
+    }
+
+    /// Sinopse, backdrop, duração e afins de um filme (get_vod_info).
+    func vodInfo(_ vodId: String) async throws -> VodDetails {
+        let data = try await Http.data("\(api)&action=get_vod_info&vod_id=\(vodId)", userAgent: userAgent)
+        guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let info = root["info"] as? [String: Any] else { return VodDetails() }
+        return VodDetails(
+            plot: nonBlank(info["plot"]) ?? nonBlank(info["description"]),
+            backdrop: firstImage(info["backdrop_path"]),
+            duration: formatRuntime(info["duration"], seconds: info["duration_secs"]),
+            year: (nonBlank(info["releasedate"]) ?? nonBlank(info["release_date"])).map { String($0.prefix(4)) },
+            rating: formatRating(info["rating"]),
+            genre: nonBlank(info["genre"])
+        )
     }
 
     // EPG curto de um canal. Alguns painéis devolvem o JSON inteiro dentro de uma string base64.

@@ -25,10 +25,60 @@ final class Store: @unchecked Sendable {
         defaults.set(try? encoder.encode(list), forKey: "playlists")
     }
 
-    // Favoritos são globais, valem para todas as listas.
-    var favorites: Set<String> {
-        get { Set(defaults.stringArray(forKey: "favorites") ?? []) }
-        set { defaults.set(Array(newValue), forKey: "favorites") }
+    // MARK: Perfis
+
+    /// Perfis salvos. Na primeira vez cria "Padrão" (que recebe os favoritos e o "Continuar
+    /// assistindo" que já existiam, antes globais/por lista) e "Infantil".
+    func profiles() -> [Profile] {
+        if let data = defaults.data(forKey: "profiles_v2"),
+           let list = try? decoder.decode([Profile].self, from: data), !list.isEmpty { return list }
+        let main = Profile(id: "principal", name: "Padrão", emoji: "🍿", color: 0)
+        let kids = Profile(id: "infantil", name: "Infantil", emoji: "🧸", color: 3, kids: true)
+        let all = defaults.dictionaryRepresentation()
+        if all[key(main.id, "favorites")] == nil, let legacy = defaults.stringArray(forKey: "favorites"), !legacy.isEmpty {
+            defaults.set(legacy, forKey: key(main.id, "favorites"))
+        }
+        for (k, value) in all where k.hasPrefix("recent_") && all["p_\(main.id)_\(k)"] == nil {
+            defaults.set(value, forKey: "p_\(main.id)_\(k)")
+        }
+        defaults.removeObject(forKey: "profiles")
+        saveProfiles([main, kids])
+        return [main, kids]
+    }
+
+    func saveProfiles(_ list: [Profile]) {
+        defaults.set(try? encoder.encode(list), forKey: "profiles_v2")
+    }
+
+    var lastProfileId: String? {
+        get { defaults.string(forKey: "last_profile") }
+        set { defaults.set(newValue, forKey: "last_profile") }
+    }
+
+    func deleteProfileData(_ profileId: String) {
+        for k in defaults.dictionaryRepresentation().keys where k.hasPrefix("p_\(profileId)_") { defaults.removeObject(forKey: k) }
+    }
+
+    private func key(_ profileId: String, _ name: String) -> String { "p_\(profileId)_\(name)" }
+
+    // Favoritos de canais: por perfil, valem para todas as listas.
+    func favorites(_ profileId: String) -> Set<String> { Set(defaults.stringArray(forKey: key(profileId, "favorites")) ?? []) }
+    func saveFavorites(_ profileId: String, _ set: Set<String>) { defaults.set(Array(set), forKey: key(profileId, "favorites")) }
+
+    // Minha lista: por perfil e por lista (os ids são do servidor daquela lista).
+    func myList(_ profileId: String, _ playlistId: String) -> [VodItem] {
+        guard let data = defaults.data(forKey: key(profileId, "mylist_\(playlistId)")) else { return [] }
+        return (try? decoder.decode([VodItem].self, from: data)) ?? []
+    }
+
+    func saveMyList(_ profileId: String, _ playlistId: String, _ list: [VodItem]) {
+        defaults.set(try? encoder.encode(list), forKey: key(profileId, "mylist_\(playlistId)"))
+    }
+
+    /// Chave da API do TMDB (opcional), usada só para o "Top 10 da semana".
+    var tmdbKey: String {
+        get { defaults.string(forKey: "tmdb_key") ?? "" }
+        set { defaults.set(newValue, forKey: "tmdb_key") }
     }
 
     var lastPlaylistId: String? {
@@ -39,14 +89,14 @@ final class Store: @unchecked Sendable {
     func lastChannel(_ playlistId: String) -> String? { defaults.string(forKey: "last_channel_\(playlistId)") }
     func setLastChannel(_ playlistId: String, url: String) { defaults.set(url, forKey: "last_channel_\(playlistId)") }
 
-    // Recentes ficam por lista (as URLs dos filmes carregam o usuário/senha daquela conta).
-    func recents(_ playlistId: String) -> [WatchProgress] {
-        guard let data = defaults.data(forKey: "recent_\(playlistId)") else { return [] }
+    // Recentes ficam por perfil e por lista (as URLs dos filmes carregam o usuário/senha daquela conta).
+    func recents(_ profileId: String, _ playlistId: String) -> [WatchProgress] {
+        guard let data = defaults.data(forKey: key(profileId, "recent_\(playlistId)")) else { return [] }
         return (try? decoder.decode([WatchProgress].self, from: data)) ?? []
     }
 
-    func saveRecents(_ playlistId: String, _ list: [WatchProgress]) {
-        defaults.set(try? encoder.encode(list), forKey: "recent_\(playlistId)")
+    func saveRecents(_ profileId: String, _ playlistId: String, _ list: [WatchProgress]) {
+        defaults.set(try? encoder.encode(list), forKey: key(profileId, "recent_\(playlistId)"))
     }
 
     func xtream(_ p: Playlist) -> Xtream? {
@@ -92,6 +142,10 @@ final class Store: @unchecked Sendable {
         try? fm.removeItem(at: dir.appendingPathComponent("\(p.id).epg"))
         try? fm.removeItem(at: dir.appendingPathComponent("\(p.id)-xtream"))
         ["last_channel_", "epg_url_", "recent_"].forEach { defaults.removeObject(forKey: "\($0)\(p.id)") }
+        for k in defaults.dictionaryRepresentation().keys where k.hasPrefix("p_")
+            && (k.hasSuffix("_recent_\(p.id)") || k.hasSuffix("_mylist_\(p.id)")) {
+            defaults.removeObject(forKey: k)
+        }
     }
 
     private func m3uFile(_ p: Playlist) -> URL { dir.appendingPathComponent("\(p.id).m3u") }

@@ -10,19 +10,25 @@
 		150D0B8C06B95F69D7D01631 /* VodViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = D04F32687C5C10D3111A7B31 /* VodViews.swift */; };
 		236AA2FE847B27716CF0D5AB /* VLCKit.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = F6E136E6821622A5EF850918 /* VLCKit.xcframework */; };
 		38D5280B78EC050AC0E69249 /* EPG.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67201DE7BE2774D239D6FA80 /* EPG.swift */; };
+		3BA51E44F162735713EFB28A /* DragScroll.swift in Sources */ = {isa = PBXBuildFile; fileRef = B22FFC9A40C86E0C0ED8B4A9 /* DragScroll.swift */; };
 		48CB2BC5648CD34268861D7E /* Xtream.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E278463CC5DC09AD06F7554 /* Xtream.swift */; };
 		5036378C0BB6A9467A794D52 /* VLCKit.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = F6E136E6821622A5EF850918 /* VLCKit.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		5211E9DA8E9EAE3FC5856E2B /* LiveView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61432AB37E67E785C9E0A6CC /* LiveView.swift */; };
 		5967D75DE2E70DE620B0381F /* PlayerControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD1B4CAE8CD49DBB7A41A48E /* PlayerControls.swift */; };
 		5B6599183BAB93379B1EBF3D /* M3U.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55A3D0D67EE2111779A306BA /* M3U.swift */; };
+		5FDAC524B13561797AF67D96 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BA264EC4060F09496260014 /* Components.swift */; };
 		61B073B4352C9F7890F5A1D6 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FCC71DE95F73AA4CAFE098B /* AppModel.swift */; };
 		6226088BD111832DE2C1C92A /* Model.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E58A4B030DE4FACEAFE7C45 /* Model.swift */; };
+		7354C1A1A4BD2404AB21B705 /* Tmdb.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25BB1A4ABDBB9DB121AA54E1 /* Tmdb.swift */; };
 		77A6AE8F4B430B95276A770E /* VideoPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DA953A950B15F64EE343CAF /* VideoPlayer.swift */; };
-		840F144941CFBED060C3DE43 /* NavRail.swift in Sources */ = {isa = PBXBuildFile; fileRef = A774521ECC1D9924B0BA1F4D /* NavRail.swift */; };
+		77E0932B9FAE2E2E928A864E /* TopNav.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48D8EB852E1EE3789D422D80 /* TopNav.swift */; };
+		79A6BCED36945C042C262E24 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 96A7DB6AD5C3B3F94DA3CDB2 /* Assets.xcassets */; };
 		9D1A750A9483591298C21FAC /* TelvoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BAF15BA1D2A5C07AD4A1C17 /* TelvoApp.swift */; };
 		A466CBEFBF812F9B288346D4 /* Http.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6548C506F6D64ACFF9F79C78 /* Http.swift */; };
+		B75ED70042F7D7D12B0C709D /* ProfilesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56D791C2633E09C9C30EC5C0 /* ProfilesView.swift */; };
 		C096FFB14BC6EB1E64E8B2CB /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 325834A2CF56D3030E709392 /* Theme.swift */; };
 		C6902ABEF4E334AB8A77B0A8 /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = D768851FEB908E52E5B2AA0B /* Store.swift */; };
+		D6832C73A11D0B8E416745D0 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B68E5EBCA64FE9D2EC30520B /* SettingsView.swift */; };
 		E41479070C62398C0440A740 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC515B709B58BF65E7D92131 /* HomeView.swift */; };
 /* End PBXBuildFile section */
 
@@ -44,16 +50,22 @@
 		0E1D752883DC7118B4E298AD /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		0E58A4B030DE4FACEAFE7C45 /* Model.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Model.swift; sourceTree = "<group>"; };
 		1FCC71DE95F73AA4CAFE098B /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		25BB1A4ABDBB9DB121AA54E1 /* Tmdb.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tmdb.swift; sourceTree = "<group>"; };
 		2BAF15BA1D2A5C07AD4A1C17 /* TelvoApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelvoApp.swift; sourceTree = "<group>"; };
 		325834A2CF56D3030E709392 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		3BA264EC4060F09496260014 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
 		3E278463CC5DC09AD06F7554 /* Xtream.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Xtream.swift; sourceTree = "<group>"; };
+		48D8EB852E1EE3789D422D80 /* TopNav.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TopNav.swift; sourceTree = "<group>"; };
 		55A3D0D67EE2111779A306BA /* M3U.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = M3U.swift; sourceTree = "<group>"; };
+		56D791C2633E09C9C30EC5C0 /* ProfilesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfilesView.swift; sourceTree = "<group>"; };
 		5DA953A950B15F64EE343CAF /* VideoPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoPlayer.swift; sourceTree = "<group>"; };
 		61432AB37E67E785C9E0A6CC /* LiveView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveView.swift; sourceTree = "<group>"; };
 		6548C506F6D64ACFF9F79C78 /* Http.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Http.swift; sourceTree = "<group>"; };
 		67201DE7BE2774D239D6FA80 /* EPG.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EPG.swift; sourceTree = "<group>"; };
 		6814A955F0364FC0573C82FC /* Telvo.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Telvo.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		A774521ECC1D9924B0BA1F4D /* NavRail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavRail.swift; sourceTree = "<group>"; };
+		96A7DB6AD5C3B3F94DA3CDB2 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		B22FFC9A40C86E0C0ED8B4A9 /* DragScroll.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DragScroll.swift; sourceTree = "<group>"; };
+		B68E5EBCA64FE9D2EC30520B /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		CD1B4CAE8CD49DBB7A41A48E /* PlayerControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerControls.swift; sourceTree = "<group>"; };
 		D04F32687C5C10D3111A7B31 /* VodViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VodViews.swift; sourceTree = "<group>"; };
 		D768851FEB908E52E5B2AA0B /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
@@ -89,6 +101,7 @@
 				55A3D0D67EE2111779A306BA /* M3U.swift */,
 				0E58A4B030DE4FACEAFE7C45 /* Model.swift */,
 				D768851FEB908E52E5B2AA0B /* Store.swift */,
+				25BB1A4ABDBB9DB121AA54E1 /* Tmdb.swift */,
 				3E278463CC5DC09AD06F7554 /* Xtream.swift */,
 			);
 			path = Data;
@@ -123,6 +136,7 @@
 		D17CEC701886D69AA319F8E8 /* Telvo */ = {
 			isa = PBXGroup;
 			children = (
+				96A7DB6AD5C3B3F94DA3CDB2 /* Assets.xcassets */,
 				0E1D752883DC7118B4E298AD /* Info.plist */,
 				E31F36910436D9DADB8F1458 /* App */,
 				A5AA877A37B1B6070F2059B8 /* Data */,
@@ -135,10 +149,14 @@
 		D34360C470E7C435891CCC50 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				3BA264EC4060F09496260014 /* Components.swift */,
+				B22FFC9A40C86E0C0ED8B4A9 /* DragScroll.swift */,
 				DC515B709B58BF65E7D92131 /* HomeView.swift */,
 				61432AB37E67E785C9E0A6CC /* LiveView.swift */,
-				A774521ECC1D9924B0BA1F4D /* NavRail.swift */,
+				56D791C2633E09C9C30EC5C0 /* ProfilesView.swift */,
+				B68E5EBCA64FE9D2EC30520B /* SettingsView.swift */,
 				325834A2CF56D3030E709392 /* Theme.swift */,
+				48D8EB852E1EE3789D422D80 /* TopNav.swift */,
 				D04F32687C5C10D3111A7B31 /* VodViews.swift */,
 			);
 			path = Views;
@@ -161,6 +179,7 @@
 			buildConfigurationList = 91561485AB99D5B9743DA2C9 /* Build configuration list for PBXNativeTarget "Telvo" */;
 			buildPhases = (
 				C62B6E0CA0A9732A5040081D /* Sources */,
+				C8E4F9DA02F79C90E8305967 /* Resources */,
 				3ED942795757397109639C60 /* Frameworks */,
 				90B7024E7757D71375754F98 /* Embed Frameworks */,
 			);
@@ -209,23 +228,39 @@
 		};
 /* End PBXProject section */
 
+/* Begin PBXResourcesBuildPhase section */
+		C8E4F9DA02F79C90E8305967 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				79A6BCED36945C042C262E24 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		C62B6E0CA0A9732A5040081D /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 				61B073B4352C9F7890F5A1D6 /* AppModel.swift in Sources */,
+				5FDAC524B13561797AF67D96 /* Components.swift in Sources */,
+				3BA51E44F162735713EFB28A /* DragScroll.swift in Sources */,
 				38D5280B78EC050AC0E69249 /* EPG.swift in Sources */,
 				E41479070C62398C0440A740 /* HomeView.swift in Sources */,
 				A466CBEFBF812F9B288346D4 /* Http.swift in Sources */,
 				5211E9DA8E9EAE3FC5856E2B /* LiveView.swift in Sources */,
 				5B6599183BAB93379B1EBF3D /* M3U.swift in Sources */,
 				6226088BD111832DE2C1C92A /* Model.swift in Sources */,
-				840F144941CFBED060C3DE43 /* NavRail.swift in Sources */,
 				5967D75DE2E70DE620B0381F /* PlayerControls.swift in Sources */,
+				B75ED70042F7D7D12B0C709D /* ProfilesView.swift in Sources */,
+				D6832C73A11D0B8E416745D0 /* SettingsView.swift in Sources */,
 				C6902ABEF4E334AB8A77B0A8 /* Store.swift in Sources */,
 				9D1A750A9483591298C21FAC /* TelvoApp.swift in Sources */,
 				C096FFB14BC6EB1E64E8B2CB /* Theme.swift in Sources */,
+				7354C1A1A4BD2404AB21B705 /* Tmdb.swift in Sources */,
+				77E0932B9FAE2E2E928A864E /* TopNav.swift in Sources */,
 				77A6AE8F4B430B95276A770E /* VideoPlayer.swift in Sources */,
 				150D0B8C06B95F69D7D01631 /* VodViews.swift in Sources */,
 				48CB2BC5648CD34268861D7E /* Xtream.swift in Sources */,

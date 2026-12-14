@@ -26,15 +26,35 @@ final class VideoPlayer: NSObject {
     @ObservationIgnored private var reconnects = 0
     @ObservationIgnored private var lastProgress = Date()
     @ObservationIgnored private var lastTime: Int64 = -1
+    /// Já mostrou algum quadro desde que abriu este link.
+    @ObservationIgnored private var started = false
     @ObservationIgnored private var watchdog: Timer?
 
     private static let stallTimeout: TimeInterval = 15
+    private static let openTimeout: TimeInterval = 90
     private static let maxReconnects = 3
+
+    /// Todos os players vivos. Contas com 1 conexão simultânea: antes de abrir um filme,
+    /// qualquer outro player (ao vivo, prévia) precisa ter parado e soltado a conexão.
+    @ObservationIgnored private static var all = NSHashTable<VideoPlayer>.weakObjects()
+
+    /// Para todos os outros players (fecha a conexão deles com o servidor).
+    static func stopOthers(than keep: VideoPlayer?) {
+        for p in all.allObjects where p !== keep { p.stop() }
+    }
 
     init(userAgent: String) {
         self.userAgent = userAgent
         super.init()
+        Self.all.add(self)
         vlc.delegate = self
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["TELVO_VLC_LOG"] != nil {
+            let logger = VLCConsoleLogger()
+            logger.level = .debug
+            vlc.libraryInstance.loggers = [logger]
+        }
+        #endif
         // Confere o andamento uma vez por segundo (posição, travamento).
         watchdog = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
@@ -44,6 +64,7 @@ final class VideoPlayer: NSObject {
     var isLive: Bool { durationMs <= 0 }
 
     func play(_ url: String, startMs: Int64 = 0) {
+        Self.stopOthers(than: self)
         self.url = url
         error = nil
         reconnects = 0
@@ -130,7 +151,8 @@ final class VideoPlayer: NSObject {
 
     func stop() {
         wantsPlay = false
-        vlc.stop()
+        // Solta a mídia também: sem isso o VLC pode manter a conexão HTTP aberta.
+        if vlc.media != nil { vlc.stop(); vlc.media = nil }
         isPlaying = false
         buffering = false
     }
@@ -162,6 +184,7 @@ final class VideoPlayer: NSObject {
         wantsPlay = true
         buffering = true
         lastTime = -1
+        started = false
         lastProgress = Date()
         vlc.play()
     }
@@ -178,14 +201,19 @@ final class VideoPlayer: NSObject {
             lastTime = time
             lastProgress = Date()
             if time > 0 {
+                started = true
                 buffering = false
                 reconnects = 0
             }
             return
         }
         // Parado sem avançar: o servidor parou de mandar dados sem fechar a conexão.
+        // Antes do primeiro quadro o prazo é bem maior: MP4 com índice grande (10 MB+) num servidor
+        // lento leva dezenas de segundos para abrir. Com 15 s o vigia reabria o filme sem parar
+        // e ele nunca começava.
         buffering = true
-        if Date().timeIntervalSince(lastProgress) > Self.stallTimeout {
+        let limit = started ? Self.stallTimeout : Self.openTimeout
+        if Date().timeIntervalSince(lastProgress) > limit {
             if reconnects < Self.maxReconnects { reconnect() } else { fail("O servidor parou de responder") }
         }
     }

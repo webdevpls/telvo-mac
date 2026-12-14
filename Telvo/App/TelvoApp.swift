@@ -21,10 +21,13 @@ struct TelvoApp: App {
             }
             CommandMenu("Assistir") {
                 Button("Início") { vm.goHome() }.keyboardShortcut("0")
-                Button("TV") { vm.openSection(.live) }.keyboardShortcut("1").disabled(vm.current == nil)
-                Button("Séries") { vm.openSection(.series) }.keyboardShortcut("2").disabled(!vm.hasVod)
-                Button("Filmes") { vm.openSection(.movies) }.keyboardShortcut("3").disabled(!vm.hasVod)
+                Button("Ao vivo") { vm.openSection(.live) }.keyboardShortcut("1").disabled(vm.current == nil)
+                Button("Filmes") { vm.openSection(.movies) }.keyboardShortcut("2").disabled(!vm.hasVod)
+                Button("Séries") { vm.openSection(.series) }.keyboardShortcut("3").disabled(!vm.hasVod)
+                Button("Minha lista") { vm.go(.myList) }.keyboardShortcut("4").disabled(vm.current == nil)
+                Button("Buscar") { vm.openSearch() }.keyboardShortcut("f").disabled(vm.current == nil)
                 Divider()
+                Button("Trocar de perfil…") { vm.showProfiles = true }.keyboardShortcut("p", modifiers: [.command, .shift])
                 if let p = vm.current {
                     Button("Atualizar lista") { vm.refresh(p) }.keyboardShortcut("r").disabled(vm.loading)
                 }
@@ -38,44 +41,110 @@ struct RootView: View {
     @Environment(AppModel.self) private var vm
 
     var body: some View {
-        // A barra lateral some só no player (filme/série, retomar) e na TV em tela cheia.
-        let immersive = vm.vodPlayback != nil || vm.resumePrompt != nil || (vm.screen == .section && vm.section == .live && vm.fullscreen)
-        ZStack {
+        ZStack(alignment: .top) {
             GlowBackground()
-            HStack(spacing: 0) {
-                if !immersive { NavRail().zIndex(1) }
+            if let prompt = vm.resumePrompt {
+                ResumeView(prompt: prompt)
+            } else if let playback = vm.vodPlayback {
+                VodPlayerView(playback: playback)
+            } else {
                 Group {
                     switch vm.screen {
                     case .hub: HubView()
                     case .settings: SettingsView()
                     case .form(let editing): FormView(editing: editing)
-                    case .section: WatchView()
+                    case .myList: MyListView()
+                    case .search: SearchView()
+                    case .category(let section, let id): CategoryView(section: section, id: id)
+                    case .section:
+                        switch vm.section {
+                        case .live: LiveView()
+                        case .movies, .series: VodBrowser()
+                        }
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if !vm.immersive { TopNav() }
+                if let item = vm.detail {
+                    DetailView(item: item).transition(.opacity.combined(with: .scale(scale: 0.98)))
+                }
+            }
+            if vm.showProfiles {
+                ProfilesView().transition(.opacity)
             }
         }
+        .animation(.easeOut(duration: 0.22), value: vm.detail?.key)
+        #if DEBUG
+        .task { await debugNavigate() }
+        #endif
+        .animation(.easeOut(duration: 0.25), value: vm.showProfiles)
         .ignoresSafeArea(edges: .top)
     }
 }
 
-struct WatchView: View {
-    @Environment(AppModel.self) private var vm
-
-    var body: some View {
-        if let prompt = vm.resumePrompt {
-            ResumeView(prompt: prompt)
-        } else if let playback = vm.vodPlayback {
-            VodPlayerView(playback: playback)
-        } else {
-            switch vm.section {
-            case .live: LiveView()
-            case .movies, .series:
-                if vm.openSeries != nil { SeriesDetail() } else { VodBrowser() }
+#if DEBUG
+extension RootView {
+    /// Só no Debug: `--args -debugScreen movies|series|live|detail|profiles|mylist|search` para capturas de tela.
+    func debugNavigate() async {
+        guard let target = UserDefaults.standard.string(forKey: "debugScreen") else { return }
+        while vm.current == nil { try? await Task.sleep(nanoseconds: 300_000_000) }
+        if target == "profiles" { vm.showProfiles = true; return }
+        vm.selectProfile(vm.profiles.first { $0.kids == (target == "kids") } ?? vm.profiles[0])
+        if target == "home" || target == "kids" { return }
+        if target == "drag" {
+            // Teste do arrasto: eventos de mouse sintéticos pela fila do app (passam pelo monitor).
+            vm.openSection(.movies)
+            try? await Task.sleep(nanoseconds: 12_000_000_000)
+            guard let w = NSApp.windows.first(where: { $0.isVisible && $0.contentView != nil }) else { return }
+            let h = w.contentView!.bounds.height
+            for (y, x1, x2) in [(850.0, 1300.0, 500.0), (643.0, 1300.0, 600.0)] {
+                func ev(_ t: NSEvent.EventType, _ x: Double) -> NSEvent? {
+                    NSEvent.mouseEvent(with: t, location: NSPoint(x: x, y: h - y), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                       windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)
+                }
+                if let e = ev(.leftMouseDown, x1) { NSApp.postEvent(e, atStart: false) }
+                for i in 1...20 {
+                    try? await Task.sleep(nanoseconds: 15_000_000)
+                    if let e = ev(.leftMouseDragged, x1 + (x2 - x1) * Double(i) / 20) { NSApp.postEvent(e, atStart: false) }
+                }
+                if let e = ev(.leftMouseUp, x2) { NSApp.postEvent(e, atStart: false) }
+                try? await Task.sleep(nanoseconds: 1_500_000_000)
             }
+            return
+        }
+        if target == "playmovie" {
+            try? await Task.sleep(nanoseconds: 6_000_000_000)
+            if let m = vm.topMovies.first ?? vm.movies.first {
+                NSLog("[Telvo] tocando filme %@ -> %@", m.title, String((m.url ?? "").suffix(14)))
+                vm.play(m)
+            }
+            return
+        }
+        if target == "sidebar", let c = vm.channels.first(where: { $0.logo != nil }) {
+            vm.watch(c)
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            vm.channelSidebar = true
+            return
+        }
+        if target == "live" || target == "grid" {
+            vm.openSection(.live)
+            if target == "grid" { vm.liveTab = .grid }
+            return
+        }
+        if target == "mylist" { vm.go(.myList); return }
+        if target == "search" { vm.openSearch(); vm.searchText = UserDefaults.standard.string(forKey: "debugQuery") ?? "a"; return }
+        let series = target.contains("series")
+        vm.openSection(series ? .series : .movies)
+        while (series ? vm.seriesList : vm.movies).isEmpty { try? await Task.sleep(nanoseconds: 300_000_000) }
+        if target == "category", let c = vm.movieCategories.first(where: { cat in vm.movies.contains { $0.categoryId == cat.id } }) {
+            vm.openCategory(.movies, c.id)
+        }
+        if target == "detail" || target == "seriesdetail" {
+            vm.openDetail((target == "seriesdetail" ? vm.topSeries.first : vm.topMovies.first) ?? vm.movies[0])
         }
     }
 }
+#endif
 
 /// Atalhos do player em qualquer tela, como nos players nativos do Mac. Enquanto um campo
 /// de texto está em edição, só o Esc é interceptado (para sair do campo / voltar).
@@ -128,6 +197,7 @@ final class KeyMonitor {
         case "+", "=": return .volumeUp
         case "-", "_": return .volumeDown
         case "m": return .mute
+        case "l": return .channels
         default: return nil
         }
     }
