@@ -91,9 +91,9 @@ extension RootView {
         if target == "profiles" { vm.showProfiles = true; return }
         vm.selectProfile(vm.profiles.first { $0.kids == (target == "kids") } ?? vm.profiles[0])
         if target == "home" || target == "kids" { return }
-        if target == "drag" {
+        if target == "drag" || target == "draghome" {
             // Teste do arrasto: eventos de mouse sintéticos pela fila do app (passam pelo monitor).
-            vm.openSection(.movies)
+            if target == "drag" { vm.openSection(.movies) }
             try? await Task.sleep(nanoseconds: 12_000_000_000)
             guard let w = NSApp.windows.first(where: { $0.isVisible && $0.contentView != nil }) else { return }
             let h = w.contentView!.bounds.height

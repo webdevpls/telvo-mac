@@ -166,18 +166,43 @@ final class DragScrollMonitor {
     }
 }
 
-/// Acha o NSScrollView que envolve o conteúdo.
+/// Acha o NSScrollView que envolve o conteúdo. Procura de novo sempre que a view entra numa
+/// janela ou muda de lugar: no Início as fileiras são criadas antes de estarem na janela, e uma
+/// busca só no makeNSView não achava nada (sem arrasto e sem setas).
+private final class ScrollViewProbe: NSView {
+    var state: HScrollState?
+
+    private func probe() {
+        guard window != nil, let state else { return }
+        // A rolagem horizontal mais próxima (pula uma vertical, se houver no meio).
+        var v: NSView? = superview
+        while let cur = v {
+            if let sv = cur as? NSScrollView, (sv.documentView?.frame.width ?? 0) > 0 {
+                state.attach(sv)
+                return
+            }
+            v = cur.superview
+        }
+    }
+
+    override func viewDidMoveToWindow() { super.viewDidMoveToWindow(); DispatchQueue.main.async { [weak self] in self?.probe() } }
+    override func viewDidMoveToSuperview() { super.viewDidMoveToSuperview(); DispatchQueue.main.async { [weak self] in self?.probe() } }
+    override func layout() { super.layout(); probe() }
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+}
+
 private struct ScrollViewFinder: NSViewRepresentable {
     let state: HScrollState
 
     func makeNSView(context: Context) -> NSView {
-        let v = NSView()
-        DispatchQueue.main.async { [weak v] in state.attach(v?.enclosingScrollView) }
+        let v = ScrollViewProbe()
+        v.state = state
         return v
     }
 
     func updateNSView(_ v: NSView, context: Context) {
-        DispatchQueue.main.async { [weak v] in state.attach(v?.enclosingScrollView) }
+        (v as? ScrollViewProbe)?.state = state
+        v.needsLayout = true
     }
 }
 
